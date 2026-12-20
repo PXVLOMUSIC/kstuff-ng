@@ -1618,6 +1618,16 @@ int core_main(void* ds, int a, int b, uintptr_t c, uintptr_t d)
     }
     klog_printf("kstuff-ng: kekcall ok\n");
 
+    /* --- ASYNC-BISECT VARIANT A: skip all copyouts/IDT/fwver. --- */
+    for(int hb = 0; hb < 30; hb++)
+    {
+        klog_printf("kstuff-ng: DIAG EARLYRET heartbeat t=%dms\n", hb*100);
+        usleep(100000);
+    }
+    klog_printf("kstuff-ng: DIAG EARLYRET survived 3s; aborting (nothing else installed)\n");
+    return 1;
+    /* --- end Variant A --- */
+
     size_t n_shellcore_patches;
     const struct shellcore_patch* shellcore_patches = get_shellcore_patches(&n_shellcore_patches);
     if(n_shellcore_patches && !shellcore_patches)
