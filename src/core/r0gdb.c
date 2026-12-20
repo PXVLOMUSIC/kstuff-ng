@@ -563,9 +563,11 @@ static void getpid_to_fncall(uint64_t* regs)
     }
 }
 
+void ksdiag(const char* s);
+
 uint64_t r0gdb_kfncall(uint64_t fn, ...)
 {
-    fprintf(stderr, "[KFN] enter fn=0x%llx\n", (unsigned long long)fn);
+    ksdiag("kfn: enter");
     va_list args;
     va_start(args, fn);
     for(int i = 0; i < 6; i++)
@@ -574,31 +576,31 @@ uint64_t r0gdb_kfncall(uint64_t fn, ...)
     fncall_fn = fn;
     if(r0gdb_instrument(0))
     {
-        fprintf(stderr, "[KFN] instrument failed\n");
+        ksdiag("kfn: instrument failed");
         return 0;
     }
+    ksdiag("kfn: instrumented");
     void(*p_getpid)(void) = WRAPPER(getpid);
     trace_prog = getpid_to_fncall;
     if(!sys_getpid)
         kmemcpy(&sys_getpid, (void*)(offsets.sysents + 48*SYS_getpid + 8), 8);
     if(set_trace())
     {
-        fprintf(stderr, "[KFN] set_trace failed\n");
+        ksdiag("kfn: set_trace failed");
         trace_prog = 0;
         return 0;
     }
-    fprintf(stderr, "[KFN] armed; calling getpid\n");
     p_getpid();
-    fprintf(stderr, "[KFN] after getpid ans=0x%llx\n", (unsigned long long)fncall_ans);
+    ksdiag("kfn: returned");
     return fncall_ans;
 }
 
 uint64_t r0gdb_kmalloc(size_t sz)
 {
-    fprintf(stderr, "[KMALLOC] enter sz=0x%zx\n", sz);
+    ksdiag("kmalloc: enter");
     //return r0gdb_kfncall(offsets.malloc, sz, offsets.M_something, 2 /* M_WAITOK */);
     uint64_t r = r0gdb_kfncall(offsets.malloc, sz, offsets.M_something, 1 /* M_NOWAIT */);
-    fprintf(stderr, "[KMALLOC] ret=0x%llx\n", (unsigned long long)r);
+    ksdiag("kmalloc: returned");
     return r;
 }
 

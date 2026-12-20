@@ -7,6 +7,7 @@
 #include <stdint.h>
 #include <unistd.h>
 #include <stdio.h>
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <stdbool.h>
 #include <string.h>
@@ -1592,9 +1593,27 @@ uint64_t bench(void)
 #define INT1_IST_INDEX 4
 #define INT3_IST_INDEX 7
 
+void ksdiag(const char* s)
+{
+    klog_printf("KSDIAG %s\n", s);
+    int fd = open("/data/ksdiag.txt", O_WRONLY | O_CREAT | O_APPEND, 0644);
+    if(fd >= 0)
+    {
+        write(fd, s, strlen(s));
+        write(fd, "\n", 1);
+        close(fd);
+    }
+    else
+    {
+        write(2, s, strlen(s));
+        write(2, "\n", 1);
+    }
+}
+
 int core_main(void* ds, int a, int b, uintptr_t c, uintptr_t d)
 {
     klog_printf("kstuff-ng: core_main entry\n");
+    ksdiag("core: enter");
     if(r0gdb_init(ds, a, b, c, d))
     {
         notify("your firmware is not supported (prosper0gdb)");
@@ -1617,6 +1636,7 @@ int core_main(void* ds, int a, int b, uintptr_t c, uintptr_t d)
         return 1;
     }
     klog_printf("kstuff-ng: kekcall ok\n");
+    ksdiag("core: kekcall ok");
 
     size_t n_shellcore_patches;
     const struct shellcore_patch* shellcore_patches = get_shellcore_patches(&n_shellcore_patches);
@@ -1643,6 +1663,7 @@ int core_main(void* ds, int a, int b, uintptr_t c, uintptr_t d)
        copyout((char*)&int13_handler + 2, IDT+16*13+6, 6) != 6)
         die();
     uint64_t fwver = r0gdb_get_fw_version() >> 16;
+    ksdiag("core: fwver");
 
 #ifdef USE_INT3_SYSCALL_HOOK
     int is_kit = sceKernelIsTestKit() || sceKernelIsDevKit();
