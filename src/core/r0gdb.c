@@ -564,6 +564,7 @@ static void getpid_to_fncall(uint64_t* regs)
 
 uint64_t r0gdb_kfncall(uint64_t fn, ...)
 {
+    printf("[KFN] enter fn=0x%llx\n", (unsigned long long)fn); fflush(stdout);
     va_list args;
     va_start(args, fn);
     for(int i = 0; i < 6; i++)
@@ -571,24 +572,33 @@ uint64_t r0gdb_kfncall(uint64_t fn, ...)
     va_end(args);
     fncall_fn = fn;
     if(r0gdb_instrument(0))
+    {
+        printf("[KFN] instrument failed\n"); fflush(stdout);
         return 0;
+    }
     void(*p_getpid)(void) = WRAPPER(getpid);
     trace_prog = getpid_to_fncall;
     if(!sys_getpid)
         kmemcpy(&sys_getpid, (void*)(offsets.sysents + 48*SYS_getpid + 8), 8);
     if(set_trace())
     {
+        printf("[KFN] set_trace failed\n"); fflush(stdout);
         trace_prog = 0;
         return 0;
     }
+    printf("[KFN] before getpid\n"); fflush(stdout);
     p_getpid();
+    printf("[KFN] after getpid ans=0x%llx\n", (unsigned long long)fncall_ans); fflush(stdout);
     return fncall_ans;
 }
 
 uint64_t r0gdb_kmalloc(size_t sz)
 {
+    printf("[KMALLOC] enter sz=0x%zx\n", sz); fflush(stdout);
     //return r0gdb_kfncall(offsets.malloc, sz, offsets.M_something, 2 /* M_WAITOK */);
-    return r0gdb_kfncall(offsets.malloc, sz, offsets.M_something, 1 /* M_NOWAIT */);
+    uint64_t r = r0gdb_kfncall(offsets.malloc, sz, offsets.M_something, 1 /* M_NOWAIT */);
+    printf("[KMALLOC] ret=0x%llx\n", (unsigned long long)r); fflush(stdout);
+    return r;
 }
 
 static int set_user_gsbase(uint64_t base) 

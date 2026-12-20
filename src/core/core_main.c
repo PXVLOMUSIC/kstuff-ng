@@ -1644,21 +1644,6 @@ int core_main(void* ds, int a, int b, uintptr_t c, uintptr_t d)
         die();
     uint64_t fwver = r0gdb_get_fw_version() >> 16;
 
-    /* --- ASYNC-BISECT VARIANT B: busy phase (no yield) then sleep phase. --- */
-    for(int s = 0; s < 40; s++)
-    {
-        volatile uint64_t x = 0;
-        for(uint64_t i = 0; i < 20000000ULL; i++) x += i;
-        klog_printf("kstuff-ng: DIAG BUSY heartbeat s=%d x=%lu\n", s, (unsigned long)x);
-    }
-    for(int s = 0; s < 40; s++)
-    {
-        klog_printf("kstuff-ng: DIAG SLEEP heartbeat s=%d\n", s);
-        usleep(50000);
-    }
-    klog_printf("kstuff-ng: DIAG B done; continuing\n");
-    /* --- end Variant B --- */
-
 #ifdef USE_INT3_SYSCALL_HOOK
     int is_kit = sceKernelIsTestKit() || sceKernelIsDevKit();
     // this jmp to int3 exists because sony fills certain functions with int3 depending on the console type
