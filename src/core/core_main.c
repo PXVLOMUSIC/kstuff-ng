@@ -1618,16 +1618,6 @@ int core_main(void* ds, int a, int b, uintptr_t c, uintptr_t d)
     }
     klog_printf("kstuff-ng: kekcall ok\n");
 
-    /* --- ASYNC-BISECT VARIANT A: skip all copyouts/IDT/fwver. --- */
-    for(int hb = 0; hb < 30; hb++)
-    {
-        klog_printf("kstuff-ng: DIAG EARLYRET heartbeat t=%dms\n", hb*100);
-        usleep(100000);
-    }
-    klog_printf("kstuff-ng: DIAG EARLYRET survived 3s; aborting (nothing else installed)\n");
-    return 1;
-    /* --- end Variant A --- */
-
     size_t n_shellcore_patches;
     const struct shellcore_patch* shellcore_patches = get_shellcore_patches(&n_shellcore_patches);
     if(n_shellcore_patches && !shellcore_patches)
@@ -1653,6 +1643,21 @@ int core_main(void* ds, int a, int b, uintptr_t c, uintptr_t d)
        copyout((char*)&int13_handler + 2, IDT+16*13+6, 6) != 6)
         die();
     uint64_t fwver = r0gdb_get_fw_version() >> 16;
+
+    /* --- ASYNC-BISECT VARIANT B: busy phase (no yield) then sleep phase. --- */
+    for(int s = 0; s < 40; s++)
+    {
+        volatile uint64_t x = 0;
+        for(uint64_t i = 0; i < 20000000ULL; i++) x += i;
+        klog_printf("kstuff-ng: DIAG BUSY heartbeat s=%d x=%lu\n", s, (unsigned long)x);
+    }
+    for(int s = 0; s < 40; s++)
+    {
+        klog_printf("kstuff-ng: DIAG SLEEP heartbeat s=%d\n", s);
+        usleep(50000);
+    }
+    klog_printf("kstuff-ng: DIAG B done; continuing\n");
+    /* --- end Variant B --- */
 
 #ifdef USE_INT3_SYSCALL_HOOK
     int is_kit = sceKernelIsTestKit() || sceKernelIsDevKit();
