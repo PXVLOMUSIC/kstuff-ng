@@ -13,6 +13,7 @@
 #include <signal.h>
 #include <netinet/in.h>
 #include <netinet/ip6.h>
+#include <ps5/klog.h>
 #include "r0gdb.h"
 #include "offsets.h"
 #include "../../include/r0gdb-bootstrap.h"
