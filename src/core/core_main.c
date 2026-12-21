@@ -1597,7 +1597,7 @@ uint64_t bench(void)
 void ksdiag(const char* s)
 {
     klog_printf("KSDIAG %s\n", s);
-    int fd = open("/data/ksdiag.txt", O_WRONLY | O_CREAT | O_APPEND, 0644);
+    int fd = open("/data/ksdiag.txt", O_WRONLY | O_CREAT | O_APPEND | O_SYNC, 0644);
     if(fd >= 0)
     {
         write(fd, s, strlen(s));
@@ -1622,6 +1622,19 @@ static void sigill_diag(int sig, siginfo_t* si, void* uc_)
     klog_printf("KSDIAG SIGILL rip=0x%llx base=0x%llx off=0x%llx fl=0x%llx\n",
         (unsigned long long)rip, (unsigned long long)base,
         (unsigned long long)(rip - base), (unsigned long long)mc->mc_rflags);
+    char buf[192];
+    int n = snprintf(buf, sizeof(buf), "SIGILL rip=0x%llx base=0x%llx off=0x%llx fl=0x%llx\n",
+        (unsigned long long)rip, (unsigned long long)base,
+        (unsigned long long)(rip - base), (unsigned long long)mc->mc_rflags);
+    if(n > 0)
+    {
+        int fd = open("/data/ksdiag.txt", O_WRONLY | O_CREAT | O_APPEND | O_SYNC, 0644);
+        if(fd >= 0)
+        {
+            write(fd, buf, (size_t)n);
+            close(fd);
+        }
+    }
     _exit(1);
 }
 
