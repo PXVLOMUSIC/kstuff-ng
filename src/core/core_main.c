@@ -1614,6 +1614,7 @@ int core_main(void* ds, int a, int b, uintptr_t c, uintptr_t d)
 {
     klog_printf("kstuff-ng: core_main entry\n");
     ksdiag("core: enter");
+    klog_printf("KSDIAG base core_main=%llx kfncall=%llx\n", (unsigned long long)(uintptr_t)&core_main, (unsigned long long)(uintptr_t)&r0gdb_kfncall);
     if(r0gdb_init(ds, a, b, c, d))
     {
         notify("your firmware is not supported (prosper0gdb)");

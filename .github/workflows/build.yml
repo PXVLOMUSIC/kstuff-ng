@@ -101,6 +101,7 @@ jobs:
         run: |
           "$PS5_PAYLOAD_SDK/bin/prospero-clang" -O2 -Wall -o dist/klogstream.elf tools/klogstream.c
           (cd dist && sha256sum klogstream.elf > klogstream.elf.sha256)
+          "$PS5_PAYLOAD_SDK/bin/llvm-nm" -n kstuff.elf > dist/kstuff.syms.txt
 
       - name: Save build artifact
         uses: actions/upload-artifact@v4
@@ -109,6 +110,7 @@ jobs:
           path: |
             dist/kstuff.elf
             dist/kstuff.elf.sha256
+            dist/kstuff.syms.txt
             dist/klogstream.elf
             dist/klogstream.elf.sha256
           if-no-files-found: error
