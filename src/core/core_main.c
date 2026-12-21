@@ -1698,20 +1698,55 @@ int core_main(void* ds, int a, int b, uintptr_t c, uintptr_t d)
     uint64_t fwver = r0gdb_get_fw_version() >> 16;
     ksdiag("core: fwver");
     {
-        const char* knames[] = {"doreti_iret","add_rsp_iret","pop_all_iret","push_pop_all_iret","rdmsr_start","wrmsr_ret","cpu_switch","syscall_after"};
-        uint64_t kaddrs[] = {(uint64_t)offsets.doreti_iret, (uint64_t)offsets.add_rsp_iret, (uint64_t)offsets.pop_all_iret, (uint64_t)offsets.push_pop_all_iret, (uint64_t)offsets.rdmsr_start, (uint64_t)offsets.wrmsr_ret, (uint64_t)offsets.cpu_switch, (uint64_t)offsets.syscall_after};
-        int fd = open("/data/ktext.txt", O_WRONLY | O_CREAT | O_APPEND | O_SYNC, 0644);
-        for(unsigned i = 0; i < sizeof(knames)/sizeof(knames[0]); i++)
+        int fd = open("/data/kbytes.txt", O_WRONLY | O_CREAT | O_APPEND | O_SYNC, 0644);
+        char line[192];
+        int n;
+        uint64_t ptrs[2] = {0, 0};
+        ssize_t got = copyout(ptrs, offsets.kernel_pmap_store + 32, sizeof(ptrs));
+        uint64_t dmap = ptrs[0] - ptrs[1];
+        n = snprintf(line, sizeof(line), "pmap got=%lld pml4=0x%llx cr3=0x%llx dmap=0x%llx\n",
+                     (long long)got, (unsigned long long)ptrs[0], (unsigned long long)ptrs[1], (unsigned long long)dmap);
+        if(fd >= 0)
+            write(fd, line, (size_t)n);
+        if(got == (ssize_t)sizeof(ptrs) && ptrs[0] && ptrs[1])
         {
-            unsigned char kb[32];
-            ssize_t got = copyout(kb, kaddrs[i], sizeof(kb));
-            char line[160];
-            int n = snprintf(line, sizeof(line), "%s @0x%llx got=%lld:", knames[i], (unsigned long long)kaddrs[i], (long long)got);
-            for(int j = 0; j < 32 && j < got; j++)
-                n += snprintf(line + n, sizeof(line) - n, " %02x", kb[j]);
-            n += snprintf(line + n, sizeof(line) - n, "\n");
+            uint64_t probe = offsets.kernel_pmap_store + 32;
+            uint64_t lim = 0;
+            uint64_t phys = virt2phys(probe, &lim, dmap, ptrs[1]);
+            uint64_t a = 0, b = 0;
+            copyout(&a, probe, 8);
+            if(phys != (uint64_t)-1)
+                copyout(&b, dmap + phys, 8);
+            n = snprintf(line, sizeof(line), "selfcheck phys=0x%llx direct=0x%llx dmap=0x%llx %s\n",
+                         (unsigned long long)phys, (unsigned long long)a, (unsigned long long)b,
+                         (a == b && a == ptrs[0]) ? "OK" : "FAIL");
             if(fd >= 0)
                 write(fd, line, (size_t)n);
+            if(a == b && a == ptrs[0])
+            {
+                const char* knames[] = {"doreti_iret","add_rsp_iret","pop_all_iret","push_pop_all_iret","rdmsr_start","wrmsr_ret"};
+                uint64_t kaddrs[] = {(uint64_t)offsets.doreti_iret, (uint64_t)offsets.add_rsp_iret, (uint64_t)offsets.pop_all_iret, (uint64_t)offsets.push_pop_all_iret, (uint64_t)offsets.rdmsr_start, (uint64_t)offsets.wrmsr_ret};
+                for(unsigned i = 0; i < sizeof(knames)/sizeof(knames[0]); i++)
+                {
+                    uint64_t pe = 0;
+                    uint64_t p = virt2phys(kaddrs[i], &pe, dmap, ptrs[1]);
+                    if(p == (uint64_t)-1)
+                    {
+                        n = snprintf(line, sizeof(line), "%s @0x%llx: NO PHYS\n", knames[i], (unsigned long long)kaddrs[i]);
+                        if(fd >= 0)
+                            write(fd, line, (size_t)n);
+                        continue;
+                    }
+                    unsigned char kb[32];
+                    ssize_t g2 = copyout(kb, dmap + p, sizeof(kb));
+                    n = snprintf(line, sizeof(line), "%s @0x%llx phys=0x%llx got=%lld:", knames[i], (unsigned long long)kaddrs[i], (unsigned long long)p, (long long)g2);
+                    for(int j = 0; j < 32 && j < g2; j++)
+                        n += snprintf(line + n, sizeof(line) - n, " %02x", kb[j]);
+                    n += snprintf(line + n, sizeof(line) - n, "\n");
+                    if(fd >= 0)
+                        write(fd, line, (size_t)n);
+                }
+            }
         }
         if(fd >= 0)
             close(fd);
