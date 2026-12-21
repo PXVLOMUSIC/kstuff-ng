@@ -407,9 +407,14 @@ static int r0gdb_trace(size_t trace_size)
     static int tracing;
     if(!tracing)
     {
+        ksdiag("trace: before setup");
         if(r0gdb_setup())
             goto fail_trace_setup;
-        r0gdb_wrmsr(0xc0000084, r0gdb_rdmsr(0xc0000084) & -0x101);
+        ksdiag("trace: setup ok, before rdmsr");
+        uint64_t fmask = r0gdb_rdmsr(0xc0000084);
+        ksdiag("trace: rdmsr ok, before wrmsr");
+        r0gdb_wrmsr(0xc0000084, fmask & -0x101);
+        ksdiag("trace: wrmsr ok");
         char* stack = mmap(0, 16384, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANON, -1, 0);
         if(stack == MAP_FAILED)
             goto fail_trace_setup;
