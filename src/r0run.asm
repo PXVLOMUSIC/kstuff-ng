@@ -84,6 +84,44 @@ mov rdi, [rdi+40]
 DIAG msg_run_int9
 int 9
 .int1_return:
+pushfq
+push rbx
+push rbp
+push r12
+push r13
+push r14
+push r15
+push rax
+push rcx
+push rdx
+push rsi
+push rdi
+push r8
+push r9
+push r10
+push r11
+mov rbx, rsp
+and rsp, -16
+sub rsp, 8
+lea rdi, [rel msg_run_returned]
+call ksdiag
+mov rsp, rbx
+pop r11
+pop r10
+pop r9
+pop r8
+pop rdi
+pop rsi
+pop rdx
+pop rcx
+pop rax
+pop r15
+pop r14
+pop r13
+pop r12
+pop rbp
+pop rbx
+popfq
 xchg rdi, [rsp]
 xchg [rdi], rax
 xchg [rdi+16], rcx
@@ -193,3 +231,4 @@ section .rodata
 msg_run_enter:  db 'run: enter', 0
 msg_run_copied: db 'run: frames copied', 0
 msg_run_int9:   db 'run: before int9', 0
+msg_run_returned: db 'run: int9 returned', 0
