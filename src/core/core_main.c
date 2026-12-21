@@ -1619,10 +1619,9 @@ static void sigill_diag(int sig, siginfo_t* si, void* uc_)
     mcontext_t* mc = (mcontext_t*)(((char*)&uc->uc_mcontext) + 48);
     uintptr_t rip = (uintptr_t)mc->mc_rip;
     uintptr_t base = (uintptr_t)_DYNAMIC - 0x19c000UL;
-    klog_printf("KSDIAG SIGILL rip=0x%llx base=0x%llx off=0x%llx fl=0x%llx core=0x%llx\n",
+    klog_printf("KSDIAG SIGILL rip=0x%llx base=0x%llx off=0x%llx fl=0x%llx\n",
         (unsigned long long)rip, (unsigned long long)base,
-        (unsigned long long)(rip - base), (unsigned long long)mc->mc_rflags,
-        (unsigned long long)(uintptr_t)&core_main);
+        (unsigned long long)(rip - base), (unsigned long long)mc->mc_rflags);
     _exit(1);
 }
 
