@@ -37,6 +37,8 @@ static int master_fd;
 static int victim_fd;
 static uintptr_t victim_pktopts;
 uintptr_t kdata_base;
+void ksdiag(const char* s);
+
 static int inherited_pipe;
 
 void	*memcpy(void * __restrict, const void * __restrict, size_t);
@@ -567,8 +569,6 @@ static void getpid_to_fncall(uint64_t* regs)
         regs[2] &= -257;
     }
 }
-
-void ksdiag(const char* s);
 
 uint64_t r0gdb_kfncall(uint64_t fn, ...)
 {
