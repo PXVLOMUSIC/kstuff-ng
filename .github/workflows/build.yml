@@ -102,8 +102,8 @@ jobs:
           "$PS5_PAYLOAD_SDK/bin/prospero-clang" -O2 -Wall -o dist/klogstream.elf tools/klogstream.c
           (cd dist && sha256sum klogstream.elf > klogstream.elf.sha256)
           "$PS5_PAYLOAD_SDK/bin/llvm-nm" -n kstuff.elf > dist/kstuff.syms.txt
-          "$PS5_PAYLOAD_SDK/bin/llvm-objdump" -d --no-show-raw-insn --section=.text kstuff.elf > dist/kstuff.dis.txt
-          "$PS5_PAYLOAD_SDK/bin/llvm-readelf" -S -l kstuff.elf > dist/kstuff.readelf.txt
+          objdump -d --no-show-raw-insn -j .text kstuff.elf > dist/kstuff.dis.txt
+          readelf -S -l kstuff.elf > dist/kstuff.readelf.txt
 
       - name: Save build artifact
         uses: actions/upload-artifact@v4
