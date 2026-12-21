@@ -8,6 +8,7 @@
 #include <signal.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/sysctl.h>
 #include <unistd.h>
 
 #define COLLECTOR_IP "192.168.1.129"
@@ -47,6 +48,23 @@ int main(void)
     write(2, "klogstream: /dev/klog open, connecting collector\n", 49);
     int sock = connect_collector();
     write(2, "klogstream: collector connected, streaming\n", 42);
+
+    size_t mlen = 0;
+    if (sysctlbyname("kern.msgbuf", 0, &mlen, 0, 0) == 0 && mlen > 0 && mlen < (1 << 20))
+    {
+        static char mbuf[1 << 20];
+        if (sysctlbyname("kern.msgbuf", mbuf, &mlen, 0, 0) == 0)
+        {
+            size_t off = 0;
+            while (off < mlen)
+            {
+                ssize_t w = send(sock, mbuf + off, mlen - off, 0);
+                if (w <= 0)
+                    break;
+                off += (size_t)w;
+            }
+        }
+    }
 
     char buf[4096];
     for (;;)
