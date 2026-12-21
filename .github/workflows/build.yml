@@ -97,6 +97,11 @@ jobs:
           cp kstuff.elf dist/kstuff.elf
           (cd dist && sha256sum kstuff.elf > kstuff.elf.sha256)
 
+      - name: Build klogstream helper
+        run: |
+          "$PS5_PAYLOAD_SDK/bin/prospero-clang" -O2 -Wall -o dist/klogstream.elf tools/klogstream.c
+          (cd dist && sha256sum klogstream.elf > klogstream.elf.sha256)
+
       - name: Save build artifact
         uses: actions/upload-artifact@v4
         with:
@@ -104,6 +109,8 @@ jobs:
           path: |
             dist/kstuff.elf
             dist/kstuff.elf.sha256
+            dist/klogstream.elf
+            dist/klogstream.elf.sha256
           if-no-files-found: error
           retention-days: 14
 
