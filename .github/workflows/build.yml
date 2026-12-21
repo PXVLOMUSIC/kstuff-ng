@@ -113,6 +113,8 @@ jobs:
             dist/kstuff.elf
             dist/kstuff.elf.sha256
             dist/kstuff.syms.txt
+            dist/kstuff.dis.txt
+            dist/kstuff.readelf.txt
             dist/klogstream.elf
             dist/klogstream.elf.sha256
           if-no-files-found: error
