@@ -1697,6 +1697,26 @@ int core_main(void* ds, int a, int b, uintptr_t c, uintptr_t d)
         die();
     uint64_t fwver = r0gdb_get_fw_version() >> 16;
     ksdiag("core: fwver");
+    {
+        const char* knames[] = {"doreti_iret","add_rsp_iret","pop_all_iret","push_pop_all_iret","rdmsr_start","wrmsr_ret","cpu_switch","syscall_after"};
+        uint64_t kaddrs[] = {(uint64_t)offsets.doreti_iret, (uint64_t)offsets.add_rsp_iret, (uint64_t)offsets.pop_all_iret, (uint64_t)offsets.push_pop_all_iret, (uint64_t)offsets.rdmsr_start, (uint64_t)offsets.wrmsr_ret, (uint64_t)offsets.cpu_switch, (uint64_t)offsets.syscall_after};
+        int fd = open("/data/ktext.txt", O_WRONLY | O_CREAT | O_APPEND | O_SYNC, 0644);
+        for(unsigned i = 0; i < sizeof(knames)/sizeof(knames[0]); i++)
+        {
+            unsigned char kb[32];
+            ssize_t got = copyout(kb, kaddrs[i], sizeof(kb));
+            char line[160];
+            int n = snprintf(line, sizeof(line), "%s @0x%llx got=%lld:", knames[i], (unsigned long long)kaddrs[i], (long long)got);
+            for(int j = 0; j < 32 && j < got; j++)
+                n += snprintf(line + n, sizeof(line) - n, " %02x", kb[j]);
+            n += snprintf(line + n, sizeof(line) - n, "\n");
+            if(fd >= 0)
+                write(fd, line, (size_t)n);
+        }
+        if(fd >= 0)
+            close(fd);
+        return 0;
+    }
 
 #ifdef USE_INT3_SYSCALL_HOOK
     int is_kit = sceKernelIsTestKit() || sceKernelIsDevKit();
