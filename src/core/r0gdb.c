@@ -362,6 +362,12 @@ void r0gdb_cleanup(void)
 
 uint64_t r0gdb_rdmsr(uint32_t ecx)
 {
+    uint64_t op = kread8(offsets.rdmsr_start);
+    if((op & 0xffff) != 0x320f)
+    {
+        klog_printf("KSDIAG rdmsr offset mismatch: 0x%llx\n", (unsigned long long)op);
+        return 0;
+    }
     struct regs regs = {0};
     regs.rip = offsets.rdmsr_start;
     regs.rsp = kstack;
@@ -373,6 +379,7 @@ uint64_t r0gdb_rdmsr(uint32_t ecx)
 
 void r0gdb_wrmsr(uint32_t ecx, uint64_t value)
 {
+    klog_printf("KSDIAG wrmsr window=0x%llx\n", (unsigned long long)kread8(offsets.wrmsr_ret - 8));
     struct regs regs = {0};
     regs.rip = offsets.wrmsr_ret;
     regs.rsp = kstack;
