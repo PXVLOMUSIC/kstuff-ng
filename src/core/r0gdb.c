@@ -366,15 +366,18 @@ uint64_t r0gdb_rdmsr(uint32_t ecx)
     uint64_t op = kread8(offsets.rdmsr_start);
     if((op & 0xffff) != 0x320f)
     {
+        ksdiag("rdmsr: opcode mismatch");
         klog_printf("KSDIAG rdmsr offset mismatch: 0x%llx\n", (unsigned long long)op);
         return 0;
     }
+    ksdiag("rdmsr: opcode ok");
     struct regs regs = {0};
     regs.rip = offsets.rdmsr_start;
     regs.rsp = kstack;
     regs.rcx = ecx;
     regs.eflags = 0x102;
     run_in_kernel(&regs);
+    ksdiag("rdmsr: returned");
     return regs.rdx << 32 | regs.rax;
 }
 
