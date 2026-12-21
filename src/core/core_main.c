@@ -4,6 +4,7 @@
 #include <sys/sysent.h>
 #include <sys/syscall.h>
 #include <signal.h>
+#include <sys/ucontext.h>
 #include <stdint.h>
 #include <unistd.h>
 #include <stdio.h>
@@ -1610,10 +1611,29 @@ void ksdiag(const char* s)
     }
 }
 
+extern char _DYNAMIC[];
+
+static void sigill_diag(int sig, siginfo_t* si, void* uc_)
+{
+    ucontext_t* uc = (ucontext_t*)uc_;
+    mcontext_t* mc = (mcontext_t*)(((char*)&uc->uc_mcontext) + 48);
+    uintptr_t rip = (uintptr_t)mc->mc_rip;
+    uintptr_t base = (uintptr_t)_DYNAMIC - 0x19c000UL;
+    klog_printf("KSDIAG SIGILL rip=0x%llx base=0x%llx off=0x%llx fl=0x%llx core=0x%llx\n",
+        (unsigned long long)rip, (unsigned long long)base,
+        (unsigned long long)(rip - base), (unsigned long long)mc->mc_rflags,
+        (unsigned long long)(uintptr_t)&core_main);
+    _exit(1);
+}
+
 int core_main(void* ds, int a, int b, uintptr_t c, uintptr_t d)
 {
     klog_printf("kstuff-ng: core_main entry\n");
     ksdiag("core: enter");
+    struct sigaction sa_diag = {0};
+    sa_diag.sa_sigaction = sigill_diag;
+    sa_diag.sa_flags = SA_SIGINFO;
+    sigaction(SIGILL, &sa_diag, 0);
     klog_printf("KSDIAG base core_main=%llx kfncall=%llx\n", (unsigned long long)(uintptr_t)&core_main, (unsigned long long)(uintptr_t)&r0gdb_kfncall);
     if(r0gdb_init(ds, a, b, c, d))
     {
