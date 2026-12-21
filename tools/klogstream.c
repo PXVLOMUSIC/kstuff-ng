@@ -5,6 +5,7 @@
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#include <signal.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -33,6 +34,10 @@ static int connect_collector(void)
 
 int main(void)
 {
+    if (fork() != 0)
+        return 0;
+    setsid();
+    signal(SIGHUP, SIG_IGN);
     int kfd = open("/dev/klog", O_RDONLY);
     if (kfd < 0)
     {
