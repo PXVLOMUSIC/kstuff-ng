@@ -87,7 +87,7 @@ jobs:
           test -f module/isa-l_crypto/include/isa-l_crypto/aes_xts.h
 
       - name: Build payload
-        run: make -j"$(nproc)"
+        run: make -j"$(nproc)" KSTUFF_KELF_NO_TF=1 FPKG_FW_14_PLUS=1 KSTUFF_FPKG_P2=1 KSTUFF_FSELF_P3=1
 
       - name: Package payload
         run: |
