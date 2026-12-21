@@ -11,8 +11,33 @@ extern trace_start
 extern trace_end
 extern trace_prog
 extern trace_frame_size
+extern ksdiag
+
+%macro DIAG 1
+    push rax
+    push rcx
+    push rdx
+    push rsi
+    push rdi
+    push r8
+    push r9
+    push r10
+    push r11
+    lea rdi, [rel %1]
+    call ksdiag
+    pop r11
+    pop r10
+    pop r9
+    pop r8
+    pop rdi
+    pop rsi
+    pop rdx
+    pop rcx
+    pop rax
+%endmacro
 
 run_in_kernel:
+DIAG msg_run_enter
 push rax
 push rdi
 mov rax, rsp
@@ -39,6 +64,7 @@ mov rsi, rsp
 mov rdx, 40
 call copyin
 add rsp, 40
+DIAG msg_run_copied
 mov rdi, [rsp]
 xchg rax, [rdi]
 xchg rcx, [rdi+16]
@@ -55,6 +81,7 @@ xchg r13, [rdi+104]
 xchg r14, [rdi+112]
 xchg r15, [rdi+120]
 mov rdi, [rdi+40]
+DIAG msg_run_int9
 int 9
 .int1_return:
 xchg rdi, [rsp]
@@ -161,3 +188,8 @@ mov rax, rbp
 int 179
 mov rbp, rax
 ret
+
+section .rodata
+msg_run_enter:  db 'run: enter', 0
+msg_run_copied: db 'run: frames copied', 0
+msg_run_int9:   db 'run: before int9', 0
