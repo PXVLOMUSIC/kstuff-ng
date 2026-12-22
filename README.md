@@ -1,3 +1,6 @@
+> [!NOTE]
+> **Fork PXVLOMUSIC - soporte PS5 14.00**: builds con `KSTUFF_KELF_NO_TF=1 FPKG_FW_14_PLUS=1 KSTUFF_FPKG_P2=1 KSTUFF_FSELF_P3=1` en la rama `notf-p3`. Verificado en consola retail FAT 14.00: los FPKG se instalan y arrancan.
+
 <p align="center">
   <img src=".github/assets/kstuff-ng.svg" alt="kstuff-ng - PlayStation 5 payload" width="100%">
 </p>
